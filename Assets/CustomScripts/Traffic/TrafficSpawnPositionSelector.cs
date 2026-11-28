@@ -40,6 +40,7 @@ namespace CustomTraffic
         [SerializeField, Min(0.1f)] private float gizmoSize = 1f;
 
         private TrafficLaneSpline[] cachedLanes;
+        private int nextLaneIndex = 0;
         private TrafficJunction[] cachedJunctions;
         private TrafficJunctionMarker[] cachedJunctionMarkers;
 
@@ -86,7 +87,8 @@ namespace CustomTraffic
 
             for (int attempt = 0; attempt < searchAttempts; attempt++)
             {
-                TrafficLaneSpline lane = cachedLanes[Random.Range(0, cachedLanes.Length)];
+                int laneIndex = (nextLaneIndex + attempt) % cachedLanes.Length;
+                TrafficLaneSpline lane = cachedLanes[laneIndex];
 
                 if (!IsUsableLane(lane))
                     continue;
@@ -117,6 +119,9 @@ namespace CustomTraffic
                 lastFoundPosition = position;
                 lastFoundDirection = direction;
                 hasLastFoundPosition = true;
+
+                nextLaneIndex = (laneIndex + 1) % cachedLanes.Length;
+
                 return true;
             }
 
