@@ -4,37 +4,36 @@ public class ReasonsStoppingCars : MonoBehaviour
 {
 	public static void CarInView(GameObject go, Rigidbody rigbody, float distance, float startSpeed, ref float moveSpeed, ref bool tempStop, float distanceToCar = 15)
     {
-        if (go == null) return;
+        if (go == null || rigbody == null) return;
 
         CarAIController car = go.GetComponentInParent<CarAIController>();
+        Rigidbody carRigidbody = car != null ? car.GetComponent<Rigidbody>() : null;
 
-        if (distance >= distanceToCar)
+        if (car == null || carRigidbody == null)
         {
-            if (car.TEMP_STOP)
-            {
-                moveSpeed = startSpeed * 0.5f;
-            }
-            else
-            {
-                moveSpeed = startSpeed;
-            }
-
+            moveSpeed = startSpeed;
             tempStop = false;
+            return;
         }
-        else if (distance < distanceToCar)
+
+        // Maintain a minimum gap behind stopped or slowing vehicles.
+        const float minimumGap = 4.5f;
+
+        if (distance <= minimumGap)
         {
-            if (car.GetComponentInParent<Rigidbody>().linearVelocity.magnitude < rigbody.linearVelocity.magnitude)
-            {
-                tempStop = true;
-            }
-            else
-            {
-                if (!car.TEMP_STOP)
-                {
-                    tempStop = false;
-                }
-            }
+            moveSpeed = 0f;
+            tempStop = true;
+            return;
         }
+
+        // Gradually reduce target speed as the gap closes.
+        float safeDistance = Mathf.Max(distanceToCar, minimumGap + 1f);
+        float gapFactor = Mathf.InverseLerp(minimumGap, safeDistance, distance);
+        float leadSpeed = carRigidbody.linearVelocity.magnitude;
+        float followingSpeed = Mathf.Lerp(leadSpeed, startSpeed, gapFactor);
+
+        moveSpeed = Mathf.Clamp(followingSpeed, 0f, startSpeed);
+        tempStop = false;
     }
 
     public static void SemaphoreInView(SemaphoreMovementSide semaphore, VehiclesAllow allow, float distance, float startSpeed, bool insideSemaphore, ref float moveSpeed, ref bool tempStop, float distanceToSem = 10)
