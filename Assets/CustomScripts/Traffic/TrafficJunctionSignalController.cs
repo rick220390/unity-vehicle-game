@@ -6,8 +6,7 @@ namespace CustomTraffic
 {
     /// <summary>
     /// Runs a sequence of traffic-signal phases for one physical junction.
-    /// Each phase grants green to its assigned movements and signal heads.
-    /// Amber and all-red clearance periods are inserted automatically.
+    /// Uses the UK sequence: Green, Amber, Red, Red+Amber, Green.
     /// </summary>
     [DisallowMultipleComponent]
     public class TrafficJunctionSignalController : MonoBehaviour
@@ -22,7 +21,7 @@ namespace CustomTraffic
             public List<TrafficJunctionMovement> permittedMovements =
                 new List<TrafficJunctionMovement>();
 
-            [Tooltip("Physical traffic-light heads that show green/amber for this phase.")]
+            [Tooltip("Physical traffic-light heads that show signals for this phase.")]
             public List<TrafficLightHead> signalHeads =
                 new List<TrafficLightHead>();
 
@@ -33,15 +32,17 @@ namespace CustomTraffic
         {
             Green,
             Amber,
-            AllRed
+            AllRed,
+            RedAmber
         }
 
         [Header("Junction")]
         [SerializeField] private TrafficJunction junction;
 
-        [Header("Signal Timing")]
+        [Header("UK Signal Timing")]
         [SerializeField, Min(1f)] private float amberDuration = 3f;
         [SerializeField, Min(0f)] private float allRedDuration = 1.5f;
+        [SerializeField, Min(0.1f)] private float redAmberDuration = 1.5f;
 
         [Header("Phase Sequence")]
         [SerializeField] private List<SignalPhase> phases =
@@ -82,7 +83,7 @@ namespace CustomTraffic
         }
 
         /// <summary>
-        /// Starts the sequence at the first phase.
+        /// Starts with the UK red-and-amber preparation stage.
         /// </summary>
         public void StartSequence()
         {
@@ -97,8 +98,8 @@ namespace CustomTraffic
             }
 
             currentPhaseIndex = 0;
-            currentStage = PhaseStage.Green;
-            stageTimer = phases[currentPhaseIndex].greenDuration;
+            currentStage = PhaseStage.RedAmber;
+            stageTimer = redAmberDuration;
             isRunning = true;
             RefreshSignalHeads();
         }
@@ -147,11 +148,11 @@ namespace CustomTraffic
                         return TrafficSignalState.Amber;
 
                     default:
+                        // Red, all-red clearance and red+amber are not green.
                         return TrafficSignalState.Red;
                 }
             }
 
-            // A movement not assigned to a phase must not enter on a guess.
             return TrafficSignalState.Red;
         }
 
@@ -172,6 +173,11 @@ namespace CustomTraffic
                 case PhaseStage.AllRed:
                     currentPhaseIndex =
                         (currentPhaseIndex + 1) % phases.Count;
+                    currentStage = PhaseStage.RedAmber;
+                    stageTimer = redAmberDuration;
+                    break;
+
+                case PhaseStage.RedAmber:
                     currentStage = PhaseStage.Green;
                     stageTimer = phases[currentPhaseIndex].greenDuration;
                     break;
@@ -191,12 +197,26 @@ namespace CustomTraffic
             if (phase == null || phase.signalHeads == null)
                 return;
 
-            TrafficSignalState state = TrafficSignalState.Red;
+            TrafficSignalState state;
 
-            if (currentStage == PhaseStage.Green)
-                state = TrafficSignalState.Green;
-            else if (currentStage == PhaseStage.Amber)
-                state = TrafficSignalState.Amber;
+            switch (currentStage)
+            {
+                case PhaseStage.Green:
+                    state = TrafficSignalState.Green;
+                    break;
+
+                case PhaseStage.Amber:
+                    state = TrafficSignalState.Amber;
+                    break;
+
+                case PhaseStage.RedAmber:
+                    state = TrafficSignalState.RedAmber;
+                    break;
+
+                default:
+                    state = TrafficSignalState.Red;
+                    break;
+            }
 
             foreach (TrafficLightHead head in phase.signalHeads)
             {
@@ -224,6 +244,7 @@ namespace CustomTraffic
         {
             amberDuration = Mathf.Max(1f, amberDuration);
             allRedDuration = Mathf.Max(0f, allRedDuration);
+            redAmberDuration = Mathf.Max(0.1f, redAmberDuration);
 
             if (phases == null)
                 return;
