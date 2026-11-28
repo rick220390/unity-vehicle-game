@@ -114,6 +114,21 @@ namespace CustomTraffic
         }
 
         /// <summary>
+        /// Returns true only while the selected approach phase is green.
+        /// This is useful for traffic that does not have a
+        /// TrafficJunctionMovement, such as straight-ahead vehicles.
+        /// Phase indexes match the order in the Phase Sequence Inspector list.
+        /// </summary>
+        public bool IsPhaseGreen(int phaseIndex)
+        {
+            return isRunning &&
+                   phaseIndex >= 0 &&
+                   phaseIndex < phases.Count &&
+                   phaseIndex == currentPhaseIndex &&
+                   currentStage == PhaseStage.Green;
+        }
+
+        /// <summary>
         /// Returns true only while the supplied movement has a green signal.
         /// Traffic AI can use this before entering the junction.
         /// </summary>
