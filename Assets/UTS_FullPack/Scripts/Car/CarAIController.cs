@@ -18,6 +18,8 @@ public class CarAIController : MonoBehaviour
     private bool isACar;
     private bool isABike;
     public bool tempStop;
+    // Set by the custom traffic-light system; kept separate from obstacle braking.
+    public bool signalStop;
     private bool insideSemaphore;
     private bool hasTrailer;
 
@@ -305,7 +307,7 @@ public class CarAIController : MonoBehaviour
     {
         CarWheels wheels = GetComponent<CarWheels>();
 
-        if (tempStop)
+        if (tempStop || signalStop)
         {
             if (hasTrailer)
             {
