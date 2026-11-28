@@ -7,7 +7,7 @@ public class ReasonsStoppingCars : MonoBehaviour
         if (go == null || rigbody == null) return;
 
         CarAIController car = go.GetComponentInParent<CarAIController>();
-        Rigidbody carRigidbody = car != null ? car.GetComponent<Rigidbody>() : null;
+        Rigidbody carRigidbody = car != null ? car.GetComponentInParent<Rigidbody>() : null;
 
         if (car == null || carRigidbody == null)
         {
