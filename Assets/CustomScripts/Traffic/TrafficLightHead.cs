@@ -5,14 +5,14 @@ namespace CustomTraffic
     public enum TrafficSignalState
     {
         Red,
+        RedAmber,
         Amber,
         Green
     }
 
     /// <summary>
     /// Controls the three actual Light components on one traffic-light head.
-    /// Place this on the traffic-light head and assign its red, amber and green
-    /// point lights in the Inspector.
+    /// Supports the UK red-and-amber preparation stage.
     /// </summary>
     [DisallowMultipleComponent]
     public class TrafficLightHead : MonoBehaviour
@@ -37,8 +37,10 @@ namespace CustomTraffic
         {
             CurrentState = state;
 
-            SetLight(redLight, state == TrafficSignalState.Red);
-            SetLight(amberLight, state == TrafficSignalState.Amber);
+            SetLight(redLight, state == TrafficSignalState.Red ||
+                               state == TrafficSignalState.RedAmber);
+            SetLight(amberLight, state == TrafficSignalState.Amber ||
+                                 state == TrafficSignalState.RedAmber);
             SetLight(greenLight, state == TrafficSignalState.Green);
         }
 
