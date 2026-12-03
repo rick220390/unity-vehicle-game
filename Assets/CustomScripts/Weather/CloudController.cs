@@ -3,9 +3,9 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 
 /// <summary>
-/// Connects WeatherManager cloud coverage to an existing HDRP Volumetric Clouds override.
-/// It edits only the advanced cloud-layer coverage multipliers on this Volume's
-/// runtime profile instance; it does not change the shared profile asset.
+/// Connects WeatherManager cloud coverage to the Advanced HDRP Volumetric Clouds
+/// layer multipliers. Changes are made on this Volume's runtime profile instance,
+/// not the shared Project profile asset.
 /// </summary>
 [DisallowMultipleComponent]
 public class CloudController : MonoBehaviour
@@ -17,20 +17,24 @@ public class CloudController : MonoBehaviour
     [Header("Cloud Layer Control")]
     [SerializeField] private bool controlLowerCumulusLayer = true;
     [SerializeField] private bool controlUpperAltoStratusLayer = true;
+    [SerializeField] private bool controlCumulonimbusLayer = true;
 
-    [Tooltip("Multiplier applied when cloud coverage is zero.")]
+    [Tooltip("Layer multiplier when the weather system reports clear skies.")]
     [SerializeField, Range(0f, 1f)] private float clearCoverageMultiplier = 0f;
 
-    [Tooltip("Multiplier applied when cloud coverage is full.")]
+    [Tooltip("Layer multiplier when the weather system reports maximum cloud coverage.")]
     [SerializeField, Range(0f, 1f)] private float fullCoverageMultiplier = 1f;
 
     private VolumetricClouds clouds;
     private bool initialized;
+    private bool subscribed;
 
     private float originalCumulusValue;
     private bool originalCumulusOverride;
     private float originalAltoStratusValue;
     private bool originalAltoStratusOverride;
+    private float originalCumulonimbusValue;
+    private bool originalCumulonimbusOverride;
 
     private void Start()
     {
@@ -48,8 +52,8 @@ public class CloudController : MonoBehaviour
             return;
         }
 
-        // Accessing Volume.profile gives this Volume its own runtime profile instance.
-        // This keeps changes made here away from the shared Project profile asset.
+        // Volume.profile creates/returns this Volume's runtime profile instance.
+        // This prevents weather changes from editing the shared Project asset.
         VolumeProfile runtimeProfile = targetVolume.profile;
 
         if (runtimeProfile == null || !runtimeProfile.TryGet(out clouds))
@@ -71,20 +75,59 @@ public class CloudController : MonoBehaviour
             originalAltoStratusOverride = clouds.altoStratusMapMultiplier.overrideState;
         }
 
+        if (controlCumulonimbusLayer)
+        {
+            originalCumulonimbusValue = clouds.cumulonimbusMapMultiplier.value;
+            originalCumulonimbusOverride = clouds.cumulonimbusMapMultiplier.overrideState;
+        }
+
         initialized = true;
-        weatherManager.OnWeatherBlendUpdated += ApplyWeather;
+        SubscribeToWeather();
         ApplyWeather(weatherManager.CurrentSnapshot);
+    }
+
+    private void OnEnable()
+    {
+        // Start performs initialization. This method intentionally does not access
+        // the Volume profile before Start has run.
+        if (initialized && weatherManager != null)
+            SubscribeToWeather();
+    }
+
+    private void OnDisable()
+    {
+        UnsubscribeFromWeather();
+        RestoreOriginalValues();
     }
 
     private void OnDestroy()
     {
-        if (weatherManager != null)
+        UnsubscribeFromWeather();
+        RestoreOriginalValues();
+    }
+
+    private void SubscribeToWeather()
+    {
+        if (weatherManager == null || subscribed)
+            return;
+
+        weatherManager.OnWeatherBlendUpdated += ApplyWeather;
+        subscribed = true;
+    }
+
+    private void UnsubscribeFromWeather()
+    {
+        if (weatherManager != null && subscribed)
             weatherManager.OnWeatherBlendUpdated -= ApplyWeather;
 
+        subscribed = false;
+    }
+
+    private void RestoreOriginalValues()
+    {
         if (!initialized || clouds == null)
             return;
 
-        // Restore only the two parameters this controller owns.
         if (controlLowerCumulusLayer)
         {
             clouds.cumulusMapMultiplier.value = originalCumulusValue;
@@ -95,6 +138,12 @@ public class CloudController : MonoBehaviour
         {
             clouds.altoStratusMapMultiplier.value = originalAltoStratusValue;
             clouds.altoStratusMapMultiplier.overrideState = originalAltoStratusOverride;
+        }
+
+        if (controlCumulonimbusLayer)
+        {
+            clouds.cumulonimbusMapMultiplier.value = originalCumulonimbusValue;
+            clouds.cumulonimbusMapMultiplier.overrideState = originalCumulonimbusOverride;
         }
     }
 
@@ -118,6 +167,12 @@ public class CloudController : MonoBehaviour
         {
             clouds.altoStratusMapMultiplier.overrideState = true;
             clouds.altoStratusMapMultiplier.value = coverage;
+        }
+
+        if (controlCumulonimbusLayer)
+        {
+            clouds.cumulonimbusMapMultiplier.overrideState = true;
+            clouds.cumulonimbusMapMultiplier.value = coverage;
         }
     }
 }
