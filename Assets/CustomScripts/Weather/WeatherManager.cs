@@ -57,7 +57,6 @@ public class WeatherManager : MonoBehaviour
 
     [Header("Debug Panel")]
     [SerializeField] private bool showDebugPanel = true;
-    [SerializeField] private KeyCode toggleDebugKey = KeyCode.F8;
 
     public WeatherType CurrentWeather { get; private set; }
     public WeatherSnapshot CurrentSnapshot { get; private set; }
@@ -84,9 +83,6 @@ public class WeatherManager : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(toggleDebugKey))
-            showDebugPanel = !showDebugPanel;
-
         if (!IsTransitioning)
             return;
 
@@ -175,14 +171,24 @@ public class WeatherManager : MonoBehaviour
     private void OnGUI()
     {
         if (!showDebugPanel)
+        {
+            GUILayout.BeginArea(new Rect(12f, 12f, 120f, 30f), GUI.skin.box);
+            if (GUILayout.Button("Show Weather"))
+                showDebugPanel = true;
+            GUILayout.EndArea();
             return;
+        }
 
         const int panelWidth = 210;
         const int buttonHeight = 28;
         int panelHeight = 42 + Enum.GetValues(typeof(WeatherType)).Length * (buttonHeight + 4);
 
         GUILayout.BeginArea(new Rect(12f, 12f, panelWidth, panelHeight), GUI.skin.box);
-        GUILayout.Label("WEATHER DEBUG  (F8 to hide)");
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("WEATHER DEBUG");
+        if (GUILayout.Button("Hide", GUILayout.Width(48f)))
+            showDebugPanel = false;
+        GUILayout.EndHorizontal();
         GUILayout.Label("Current: " + CurrentWeather);
         GUILayout.Label(IsTransitioning ? "Transitioning..." : "Weather stable");
 
