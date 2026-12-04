@@ -27,6 +27,7 @@ public class RainController : MonoBehaviour
 
     private ParticleSystem.EmissionModule emission;
     private ParticleSystem.MainModule main;
+    private ParticleSystem.VelocityOverLifetimeModule velocityOverLifetime;
     private bool initialized;
     private bool subscribed;
 
@@ -48,6 +49,12 @@ public class RainController : MonoBehaviour
 
         emission = rainParticles.emission;
         main = rainParticles.main;
+        velocityOverLifetime = rainParticles.velocityOverLifetime;
+        velocityOverLifetime.enabled = true;
+        velocityOverLifetime.space = ParticleSystemSimulationSpace.World;
+        velocityOverLifetime.x = new ParticleSystem.MinMaxCurve(0f);
+        velocityOverLifetime.y = new ParticleSystem.MinMaxCurve(-maximumFallSpeed);
+        velocityOverLifetime.z = new ParticleSystem.MinMaxCurve(0f);
         initialized = true;
 
         // Start with no rain until WeatherManager supplies its current intensity.
@@ -111,7 +118,10 @@ public class RainController : MonoBehaviour
         intensity = Mathf.Clamp01(intensity);
 
         emission.rateOverTime = maximumEmissionRate * intensity;
-        main.startSpeed = maximumFallSpeed;
+        // Use world-space downward velocity so every raindrop falls vertically,
+        // regardless of the emitter's orientation or the box shape normals.
+        main.startSpeed = 0f;
+        velocityOverLifetime.y = new ParticleSystem.MinMaxCurve(-maximumFallSpeed);
         main.startSize = maximumParticleSize;
 
         if (intensity > 0.001f && !rainParticles.isPlaying)
