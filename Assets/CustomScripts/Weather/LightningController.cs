@@ -2,8 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// Creates brief random lightning flashes during Thunderstorm weather.
-/// It temporarily boosts the assigned Directional Light, restores its original
-/// intensity, then triggers the ThunderController after a short delay.
+/// It temporarily boosts the assigned Directional Light, restores the intensity
+/// that was present immediately before each flash, then triggers thunder.
 /// </summary>
 [DisallowMultipleComponent]
 public class LightningController : MonoBehaviour
@@ -20,17 +20,17 @@ public class LightningController : MonoBehaviour
     [SerializeField, Min(0f)] private float maximumThunderDelay = 4f;
 
     [Header("Flash Strength")]
-    [Tooltip("Multiplier applied to the Directional Light's original intensity.")]
+    [Tooltip("Multiplier applied to the Directional Light's intensity immediately before the flash.")]
     [SerializeField, Min(1f)] private float flashIntensityMultiplier = 4f;
     [SerializeField, Min(0.01f)] private float firstFlashDuration = 0.08f;
     [SerializeField, Min(0.01f)] private float secondFlashDuration = 0.12f;
     [SerializeField, Min(0f)] private float gapBetweenFlashes = 0.06f;
 
-    private float originalIntensity;
+    private float intensityBeforeFlash;
     private float nextFlashTime;
     private float flashEndTime;
     private float thunderTime;
-    private float restoreTime;
+    private bool intensityCaptured;
     private bool thunderstormActive;
     private bool flashing;
     private bool thunderPending;
@@ -47,7 +47,6 @@ public class LightningController : MonoBehaviour
             return;
         }
 
-        originalIntensity = directionalLight.intensity;
         Subscribe();
         SetThunderstormState(weatherManager.CurrentWeather == WeatherManager.WeatherType.Thunderstorm);
     }
@@ -158,15 +157,21 @@ public class LightningController : MonoBehaviour
         if (directionalLight == null)
             return;
 
-        directionalLight.intensity = originalIntensity * flashIntensityMultiplier;
+        // Read the live value each time so the day/night cycle remains in control.
+        intensityBeforeFlash = directionalLight.intensity;
+        intensityCaptured = true;
+        directionalLight.intensity = intensityBeforeFlash * flashIntensityMultiplier;
         flashing = true;
         flashEndTime = Time.time + duration;
     }
 
     private void RestoreLight()
     {
-        if (directionalLight != null)
-            directionalLight.intensity = originalIntensity;
+        if (directionalLight != null && intensityCaptured)
+        {
+            directionalLight.intensity = intensityBeforeFlash;
+            intensityCaptured = false;
+        }
     }
 
     private void ScheduleNextFlash()
