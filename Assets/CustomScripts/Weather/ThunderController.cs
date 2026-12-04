@@ -20,6 +20,8 @@ public class ThunderController : MonoBehaviour
     [SerializeField, Min(1f)] private float maximumInterval = 22f;
     [SerializeField, Min(0f)] private float firstThunderMinimumDelay = 4f;
     [SerializeField, Min(0f)] private float firstThunderMaximumDelay = 10f;
+    [Tooltip("Enable this when a LightningController will trigger thunder after each flash.")]
+    [SerializeField] private bool useExternalLightningTiming = false;
 
     [Header("Volume")]
     [SerializeField, Range(0f, 1f)] private float thunderVolume = 0.8f;
@@ -48,7 +50,7 @@ public class ThunderController : MonoBehaviour
 
     private void Update()
     {
-        if (!thunderstormActive || thunderSource == null)
+        if (!thunderstormActive || thunderSource == null || useExternalLightningTiming)
             return;
 
         if (Time.time >= nextThunderTime && !thunderSource.isPlaying)
@@ -115,6 +117,15 @@ public class ThunderController : MonoBehaviour
         float minDelay = useInitialDelay ? firstThunderMinimumDelay : firstThunderMinimumDelay;
         float maxDelay = useInitialDelay ? firstThunderMaximumDelay : firstThunderMaximumDelay;
         nextThunderTime = Time.time + Random.Range(minDelay, Mathf.Max(minDelay, maxDelay));
+    }
+
+    /// <summary>Called by LightningController shortly after a lightning flash.</summary>
+    public void TriggerThunder()
+    {
+        if (!thunderstormActive || thunderSource == null || thunderSource.isPlaying)
+            return;
+
+        PlayRandomThunder();
     }
 
     private void PlayRandomThunder()
