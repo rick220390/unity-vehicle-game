@@ -71,6 +71,7 @@ public class LightningController : MonoBehaviour
             {
                 flashing = false;
                 flashPhase = 0;
+                ScheduleNextFlash();
             }
         }
 
